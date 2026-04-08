@@ -20,6 +20,17 @@ mongoose.connect('mongodb://localhost:27017/insurance', {
 });
 
 // 路由
+const userRoutes = require('./routes/userRoutes');
+const productRoutes = require('./routes/productRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const claimRoutes = require('./routes/claimRoutes');
+const riskRoutes = require('./routes/riskRoutes');
+app.use('/api/auth', userRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/claims', claimRoutes);
+app.use('/api/risk', riskRoutes);
+
 app.get('/', (req, res) => {
   res.send('Hello World!');
 });
