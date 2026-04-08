@@ -1,5 +1,6 @@
 const Claim = require('../models/Claim');
 const Order = require('../models/Order');
+const User = require('../models/User');
 
 // 生成理赔单号
 const generateClaimNo = () => {
@@ -15,13 +16,13 @@ const createClaim = async (req, res) => {
     const user_id = req.user.id;
     
     // 检查订单是否存在
-    const order = await Order.findById(order_id);
+    const order = await Order.findByPk(order_id);
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
     
     // 检查是否是用户自己的订单
-    if (order.user_id.toString() !== user_id) {
+    if (order.user_id !== user_id) {
       return res.status(403).json({ message: '无权操作此订单' });
     }
     
@@ -29,7 +30,7 @@ const createClaim = async (req, res) => {
     const claim_no = generateClaimNo();
     
     // 创建理赔申请
-    const newClaim = new Claim({
+    const newClaim = await Claim.create({
       user_id,
       order_id,
       claim_no,
@@ -37,8 +38,6 @@ const createClaim = async (req, res) => {
       accident_info,
       materials
     });
-    
-    await newClaim.save();
     
     res.status(201).json({ message: '理赔申请成功', claim: newClaim });
   } catch (error) {
@@ -55,10 +54,18 @@ const getClaims = async (req, res) => {
     let claims;
     if (user_role === '管理员' || user_role === '理赔员') {
       // 管理员、理赔员可以查看所有理赔
-      claims = await Claim.find().populate('order_id').populate('user_id');
+      claims = await Claim.findAll({
+        include: [
+          { model: Order, as: 'Order' },
+          { model: User, as: 'User' }
+        ]
+      });
     } else {
       // 普通用户只能查看自己的理赔
-      claims = await Claim.find({ user_id }).populate('order_id');
+      claims = await Claim.findAll({
+        where: { user_id },
+        include: [{ model: Order, as: 'Order' }]
+      });
     }
     
     res.status(200).json({ claims });
@@ -74,13 +81,18 @@ const getClaimById = async (req, res) => {
     const user_id = req.user.id;
     const user_role = req.user.role;
     
-    const claim = await Claim.findById(id).populate('order_id').populate('user_id');
+    const claim = await Claim.findByPk(id, {
+      include: [
+        { model: Order, as: 'Order' },
+        { model: User, as: 'User' }
+      ]
+    });
     if (!claim) {
       return res.status(404).json({ message: '理赔不存在' });
     }
     
     // 普通用户只能查看自己的理赔
-    if (user_role === '普通用户' && claim.user_id._id.toString() !== user_id) {
+    if (user_role === '普通用户' && claim.user_id !== user_id) {
       return res.status(403).json({ message: '无权查看此理赔' });
     }
     
@@ -96,7 +108,7 @@ const reviewClaim = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
     
-    const claim = await Claim.findById(id);
+    const claim = await Claim.findByPk(id);
     if (!claim) {
       return res.status(404).json({ message: '理赔不存在' });
     }
@@ -107,18 +119,13 @@ const reviewClaim = async (req, res) => {
     }
     
     // 更新理赔状态
-    claim.status = status;
-    claim.updated_at = Date.now();
-    
-    await claim.save();
+    await claim.update({ status });
     
     // 如果理赔通过，更新订单状态
     if (status === '已通过') {
-      const order = await Order.findById(claim.order_id);
+      const order = await Order.findByPk(claim.order_id);
       if (order) {
-        order.status = '已理赔';
-        order.updated_at = Date.now();
-        await order.save();
+        await order.update({ status: '已理赔' });
       }
     }
     

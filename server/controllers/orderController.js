@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const InsuranceProduct = require('../models/InsuranceProduct');
+const User = require('../models/User');
 
 // 生成订单号
 const generateOrderNo = () => {
@@ -15,7 +16,7 @@ const createOrder = async (req, res) => {
     const user_id = req.user.id;
     
     // 检查商品是否存在
-    const product = await InsuranceProduct.findById(product_id);
+    const product = await InsuranceProduct.findByPk(product_id);
     if (!product) {
       return res.status(404).json({ message: '商品不存在' });
     }
@@ -24,15 +25,13 @@ const createOrder = async (req, res) => {
     const order_no = generateOrderNo();
     
     // 创建订单
-    const newOrder = new Order({
+    const newOrder = await Order.create({
       user_id,
       product_id,
       order_no,
       premium,
       insured_info
     });
-    
-    await newOrder.save();
     
     res.status(201).json({ message: '订单创建成功', order: newOrder });
   } catch (error) {
@@ -49,10 +48,18 @@ const getOrders = async (req, res) => {
     let orders;
     if (user_role === '管理员' || user_role === '核保员' || user_role === '理赔员') {
       // 管理员、核保员、理赔员可以查看所有订单
-      orders = await Order.find().populate('product_id').populate('user_id');
+      orders = await Order.findAll({
+        include: [
+          { model: InsuranceProduct, as: 'InsuranceProduct' },
+          { model: User, as: 'User' }
+        ]
+      });
     } else {
       // 普通用户只能查看自己的订单
-      orders = await Order.find({ user_id }).populate('product_id');
+      orders = await Order.findAll({
+        where: { user_id },
+        include: [{ model: InsuranceProduct, as: 'InsuranceProduct' }]
+      });
     }
     
     res.status(200).json({ orders });
@@ -68,13 +75,18 @@ const getOrderById = async (req, res) => {
     const user_id = req.user.id;
     const user_role = req.user.role;
     
-    const order = await Order.findById(id).populate('product_id').populate('user_id');
+    const order = await Order.findByPk(id, {
+      include: [
+        { model: InsuranceProduct, as: 'InsuranceProduct' },
+        { model: User, as: 'User' }
+      ]
+    });
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
     
     // 普通用户只能查看自己的订单
-    if (user_role === '普通用户' && order.user_id._id.toString() !== user_id) {
+    if (user_role === '普通用户' && order.user_id !== user_id) {
       return res.status(403).json({ message: '无权查看此订单' });
     }
     
@@ -91,13 +103,13 @@ const payOrder = async (req, res) => {
     const { payment_method } = req.body;
     const user_id = req.user.id;
     
-    const order = await Order.findById(id);
+    const order = await Order.findByPk(id);
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
     
     // 检查是否是用户自己的订单
-    if (order.user_id.toString() !== user_id) {
+    if (order.user_id !== user_id) {
       return res.status(403).json({ message: '无权操作此订单' });
     }
     
@@ -107,13 +119,12 @@ const payOrder = async (req, res) => {
     }
     
     // 更新订单状态
-    order.status = '已支付';
-    order.payment_method = payment_method;
-    order.payment_time = Date.now();
-    order.effective_date = new Date();
-    order.updated_at = Date.now();
-    
-    await order.save();
+    await order.update({
+      status: '已支付',
+      payment_method,
+      payment_time: new Date(),
+      effective_date: new Date()
+    });
     
     res.status(200).json({ message: '支付成功', order });
   } catch (error) {
@@ -127,13 +138,13 @@ const applyRefund = async (req, res) => {
     const { id } = req.params;
     const user_id = req.user.id;
     
-    const order = await Order.findById(id);
+    const order = await Order.findByPk(id);
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
     
     // 检查是否是用户自己的订单
-    if (order.user_id.toString() !== user_id) {
+    if (order.user_id !== user_id) {
       return res.status(403).json({ message: '无权操作此订单' });
     }
     
@@ -143,10 +154,7 @@ const applyRefund = async (req, res) => {
     }
     
     // 更新订单状态
-    order.status = '已退保';
-    order.updated_at = Date.now();
-    
-    await order.save();
+    await order.update({ status: '已退保' });
     
     res.status(200).json({ message: '退保申请成功', order });
   } catch (error) {
@@ -160,7 +168,7 @@ const reviewRefund = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
     
-    const order = await Order.findById(id);
+    const order = await Order.findByPk(id);
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
@@ -171,10 +179,7 @@ const reviewRefund = async (req, res) => {
     }
     
     // 更新订单状态
-    order.status = status;
-    order.updated_at = Date.now();
-    
-    await order.save();
+    await order.update({ status });
     
     res.status(200).json({ message: '退保审核成功', order });
   } catch (error) {

@@ -4,11 +4,11 @@ const RiskRule = require('../models/RiskRule');
 const getRiskRules = async (req, res) => {
   try {
     const { type } = req.query;
-    const query = {};
+    const where = {};
     
-    if (type) query.type = type;
+    if (type) where.type = type;
     
-    const rules = await RiskRule.find(query);
+    const rules = await RiskRule.findAll({ where });
     res.status(200).json({ rules });
   } catch (error) {
     res.status(500).json({ message: '获取风控规则失败', error });
@@ -20,15 +20,13 @@ const createRiskRule = async (req, res) => {
   try {
     const { type, name, description, condition, action } = req.body;
     
-    const newRule = new RiskRule({
+    const newRule = await RiskRule.create({
       type,
       name,
       description,
       condition,
       action
     });
-    
-    await newRule.save();
     
     res.status(201).json({ message: '风控规则创建成功', rule: newRule });
   } catch (error) {
@@ -42,19 +40,18 @@ const updateRiskRule = async (req, res) => {
     const { id } = req.params;
     const { name, description, condition, action } = req.body;
     
-    const rule = await RiskRule.findById(id);
+    const rule = await RiskRule.findByPk(id);
     if (!rule) {
       return res.status(404).json({ message: '风控规则不存在' });
     }
     
     // 更新信息
-    if (name) rule.name = name;
-    if (description) rule.description = description;
-    if (condition) rule.condition = condition;
-    if (action) rule.action = action;
-    rule.updated_at = Date.now();
-    
-    await rule.save();
+    await rule.update({
+      name: name || rule.name,
+      description: description || rule.description,
+      condition: condition || rule.condition,
+      action: action || rule.action
+    });
     
     res.status(200).json({ message: '风控规则更新成功', rule });
   } catch (error) {

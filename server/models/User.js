@@ -1,74 +1,80 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const userSchema = new mongoose.Schema({
+const User = sequelize.define('User', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   username: {
-    type: String,
-    required: true,
+    type: DataTypes.STRING,
+    allowNull: false,
     unique: true
   },
   password: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   phone: {
-    type: String,
-    required: true,
+    type: DataTypes.STRING,
+    allowNull: false,
     unique: true
   },
   email: {
-    type: String,
+    type: DataTypes.STRING,
     unique: true
   },
   role: {
-    type: String,
-    enum: ['普通用户', '管理员', '核保员', '理赔员'],
-    default: '普通用户'
+    type: DataTypes.ENUM('普通用户', '管理员', '核保员', '理赔员'),
+    defaultValue: '普通用户'
   },
   real_name: {
-    type: String
+    type: DataTypes.STRING
   },
   id_card: {
-    type: String
+    type: DataTypes.STRING
   },
   status: {
-    type: String,
-    enum: ['正常', '禁用'],
-    default: '正常'
+    type: DataTypes.ENUM('正常', '禁用'),
+    defaultValue: '正常'
   },
   created_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   },
   updated_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   }
+}, {
+  tableName: 'users',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
 
 // 密码加密
-userSchema.pre('save', function(next) {
+User.beforeCreate(async (user) => {
   const bcrypt = require('bcrypt');
   const saltRounds = 10;
-  if (this.isModified('password')) {
-    bcrypt.hash(this.password, saltRounds, (err, hash) => {
-      if (err) return next(err);
-      this.password = hash;
-      next();
-    });
-  } else {
-    next();
+  const hashedPassword = await bcrypt.hash(user.password, saltRounds);
+  user.password = hashedPassword;
+});
+
+User.beforeUpdate(async (user) => {
+  if (user.changed('password')) {
+    const bcrypt = require('bcrypt');
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(user.password, saltRounds);
+    user.password = hashedPassword;
   }
 });
 
 // 验证密码
-userSchema.methods.comparePassword = function(password, callback) {
+User.prototype.comparePassword = async function(password) {
   const bcrypt = require('bcrypt');
-  bcrypt.compare(password, this.password, (err, isMatch) => {
-    if (err) return callback(err);
-    callback(null, isMatch);
-  });
+  return await bcrypt.compare(password, this.password);
 };
-
-const User = mongoose.model('User', userSchema);
 
 module.exports = User;

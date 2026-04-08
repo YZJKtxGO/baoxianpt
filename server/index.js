@@ -1,6 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const mongoose = require('mongoose');
 
 const app = express();
 const port = 3000;
@@ -9,15 +8,33 @@ const port = 3000;
 app.use(cors());
 app.use(express.json());
 
-// 连接数据库
-mongoose.connect('mongodb://localhost:27017/insurance', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => {
-  console.log('数据库连接成功');
-}).catch((err) => {
-  console.log('数据库连接失败', err);
-});
+// 数据库连接
+const { sequelize, testConnection } = require('./config/db');
+
+// 导入模型
+const User = require('./models/User');
+const InsuranceProduct = require('./models/InsuranceProduct');
+const Order = require('./models/Order');
+const Claim = require('./models/Claim');
+const RiskRule = require('./models/RiskRule');
+
+// 同步数据库表
+const syncDatabase = async () => {
+  try {
+    await sequelize.sync({ force: false }); // force: false 不会删除已存在的表
+    console.log('数据库表同步成功');
+  } catch (error) {
+    console.error('数据库表同步失败:', error);
+  }
+};
+
+// 测试连接并同步数据库
+const initDatabase = async () => {
+  await testConnection();
+  await syncDatabase();
+};
+
+initDatabase();
 
 // 路由
 const userRoutes = require('./routes/userRoutes');

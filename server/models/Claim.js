@@ -1,48 +1,66 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
+const User = require('./User');
+const Order = require('./Order');
 
-const claimSchema = new mongoose.Schema({
+const Claim = sequelize.define('Claim', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   user_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: User,
+      key: 'id'
+    }
   },
   order_id: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Order',
-    required: true
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: Order,
+      key: 'id'
+    }
   },
   claim_no: {
-    type: String,
-    required: true,
+    type: DataTypes.STRING,
+    allowNull: false,
     unique: true
   },
   claim_amount: {
-    type: Number,
-    required: true
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false
   },
   status: {
-    type: String,
-    enum: ['待审核', '审核中', '已通过', '已拒绝'],
-    default: '待审核'
+    type: DataTypes.ENUM('待审核', '审核中', '已通过', '已拒绝'),
+    defaultValue: '待审核'
   },
   accident_info: {
-    type: Object,
-    required: true
+    type: DataTypes.JSON
   },
   materials: {
-    type: Array,
-    default: []
+    type: DataTypes.JSON
   },
   created_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   },
   updated_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   }
+}, {
+  tableName: 'claims',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
 
-const Claim = mongoose.model('Claim', claimSchema);
+// 关联关系
+Claim.belongsTo(User, { foreignKey: 'user_id' });
+Claim.belongsTo(Order, { foreignKey: 'order_id' });
 
 module.exports = Claim;

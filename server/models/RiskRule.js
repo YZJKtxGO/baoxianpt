@@ -1,36 +1,43 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const riskRuleSchema = new mongoose.Schema({
+const RiskRule = sequelize.define('RiskRule', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   type: {
-    type: String,
-    enum: ['核保', '理赔'],
-    required: true
+    type: DataTypes.ENUM('核保', '理赔'),
+    allowNull: false
   },
   name: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   description: {
-    type: String
+    type: DataTypes.TEXT
   },
   condition: {
-    type: Object,
-    required: true
+    type: DataTypes.JSON
   },
   action: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   created_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   },
   updated_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   }
+}, {
+  tableName: 'risk_rules',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
-
-const RiskRule = mongoose.model('RiskRule', riskRuleSchema);
 
 module.exports = RiskRule;

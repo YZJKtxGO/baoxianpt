@@ -1,56 +1,64 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../config/db');
 
-const insuranceProductSchema = new mongoose.Schema({
+const InsuranceProduct = sequelize.define('InsuranceProduct', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
   name: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   category: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   price: {
-    type: Number,
-    required: true
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false
   },
   period: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   people: {
-    type: String,
-    required: true
+    type: DataTypes.STRING,
+    allowNull: false
   },
   description: {
-    type: String
+    type: DataTypes.TEXT
   },
   terms: {
-    type: String
+    type: DataTypes.TEXT
   },
   coverage: {
-    type: String
+    type: DataTypes.TEXT
   },
   exclusions: {
-    type: String
+    type: DataTypes.TEXT
   },
   rate_table: {
-    type: String
+    type: DataTypes.TEXT
   },
   status: {
-    type: String,
-    enum: ['上架', '下架'],
-    default: '上架'
+    type: DataTypes.ENUM('上架', '下架'),
+    defaultValue: '上架'
   },
   created_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   },
   updated_at: {
-    type: Date,
-    default: Date.now
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
   }
+}, {
+  tableName: 'insurance_products',
+  timestamps: true,
+  createdAt: 'created_at',
+  updatedAt: 'updated_at'
 });
-
-const InsuranceProduct = mongoose.model('InsuranceProduct', insuranceProductSchema);
 
 module.exports = InsuranceProduct;
