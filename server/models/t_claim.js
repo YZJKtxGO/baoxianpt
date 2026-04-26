@@ -68,4 +68,10 @@ const Claim = sequelize.define('Claim', {
   updatedAt: 'update_time'
 });
 
+const Order = require('./t_order');
+const User = require('./t_user');
+
+Claim.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
+Claim.belongsTo(User, { foreignKey: 'create_by', as: 'creator' });
+
 module.exports = Claim;

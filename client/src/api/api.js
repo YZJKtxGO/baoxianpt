@@ -65,9 +65,9 @@ export const adminApi = {
 }
 
 export const userApi = {
-  getUserList: (params) => api.get('/users', { params }),
-  getUserById: (id) => api.get(`/users/${id}`),
-  updateUser: (id, data) => api.put(`/users/${id}`, data)
+  getUserList: (params) => api.get('/auth', { params }),
+  getUserById: (id) => api.get(`/auth/${id}`),
+  updateUser: (id, data) => api.put(`/auth/${id}`, data)
 }
 
 export const underwriteApi = {

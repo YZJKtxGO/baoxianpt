@@ -78,7 +78,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { userApi } from '../../api/api';
+import { adminApi } from '../../api/api';
 
 const userList = ref([]);
 const loading = ref(false);
@@ -106,21 +106,21 @@ const handleSave = async () => {
   await formRef.value.validate(async (valid) => {
     if (valid) {
       loading.value = true;
-      try { await userApi.updateUser(userForm.user_id, userForm); ElMessage.success('用户更新成功'); dialogVisible.value = false; fetchUserList(); }
+      try { await adminApi.updateUser(userForm.user_id, userForm); ElMessage.success('用户更新成功'); dialogVisible.value = false; fetchUserList(); }
       catch (error) { ElMessage.error(error.response?.data?.message || '操作失败'); }
       finally { loading.value = false; }
     }
   });
 };
 
-const handleStatusChange = async (row) => { try { await userApi.updateUser(row.user_id, { status: row.status }); ElMessage.success('状态更新成功'); } catch (error) { ElMessage.error('状态更新失败'); } };
+const handleStatusChange = async (row) => { try { await adminApi.updateUser(row.user_id, { status: row.status }); ElMessage.success('状态更新成功'); } catch (error) { ElMessage.error('状态更新失败'); } };
 
 const handleSizeChange = () => { pagination.page = 1; fetchUserList(); };
 const handlePageChange = () => { fetchUserList(); };
 
 const fetchUserList = async () => {
   loading.value = true;
-  try { const res = await userApi.getUserList({ page: pagination.page, pageSize: pagination.pageSize, keyword: searchKeyword.value, user_type: searchType.value }); userList.value = res.list || []; pagination.total = res.total || 0; }
+  try { const res = await adminApi.getUserList({ page: pagination.page, pageSize: pagination.pageSize, keyword: searchKeyword.value, user_type: searchType.value }); userList.value = res.list || []; pagination.total = res.total || 0; }
   catch (error) { console.error('获取用户列表失败', error); }
   finally { loading.value = false; }
 };

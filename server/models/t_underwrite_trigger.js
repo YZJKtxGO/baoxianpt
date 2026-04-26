@@ -21,6 +21,18 @@ const UnderwriteTrigger = sequelize.define('UnderwriteTrigger', {
     allowNull: false,
     defaultValue: DataTypes.NOW
   },
+  update_time: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  underwrite_comment: {
+    type: DataTypes.STRING(255),
+    allowNull: true
+  },
+  underwriter_name: {
+    type: DataTypes.STRING(50),
+    allowNull: true
+  },
   order_id: {
     type: DataTypes.BIGINT,
     allowNull: false,
@@ -41,7 +53,13 @@ const UnderwriteTrigger = sequelize.define('UnderwriteTrigger', {
   tableName: 't_underwrite_trigger',
   timestamps: true,
   createdAt: 'create_time',
-  updatedAt: false
+  updatedAt: 'update_time'
 });
+
+const Order = require('./t_order');
+const RiskRule = require('./t_risk_rule');
+
+UnderwriteTrigger.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
+UnderwriteTrigger.belongsTo(RiskRule, { foreignKey: 'rule_id', as: 'rule' });
 
 module.exports = UnderwriteTrigger;

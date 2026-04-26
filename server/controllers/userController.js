@@ -1,5 +1,6 @@
 const User = require('../models/t_user');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 
 // 注册
 const register = async (req, res) => {
@@ -138,31 +139,56 @@ const updateProfile = async (req, res) => {
 // 获取用户列表（管理员）
 const getUserList = async (req, res) => {
   try {
-    const users = await User.findAll();
-    res.status(200).json({ users });
+    const { page = 1, pageSize = 10, keyword, user_type } = req.query;
+    const offset = (page - 1) * pageSize;
+
+    const where = {};
+    if (keyword) {
+      where[Op.or] = [
+        { user_name: { [Op.like]: `%${keyword}%` } },
+        { user_phone: { [Op.like]: `%${keyword}%` } }
+      ];
+    }
+    if (user_type) {
+      where.user_type = user_type;
+    }
+
+    const { count, rows } = await User.findAndCountAll({
+      where,
+      limit: parseInt(pageSize),
+      offset: offset
+    });
+
+    res.status(200).json({ list: rows, total: count });
   } catch (error) {
-    res.status(500).json({ message: '获取用户列表失败', error });
+    console.error('获取用户列表失败:', error);
+    res.status(500).json({ message: '获取用户列表失败', error: error.message });
   }
 };
 
 // 更新用户状态（管理员）
 const updateUserStatus = async (req, res) => {
   try {
-    const { user_id, user_type, real_name_auth_status } = req.body;
-    
-    const user = await User.findByPk(user_id);
+    const userId = req.params.id;
+    const { user_type, real_name_auth_status, user_name, id_card, email, status } = req.body;
+
+    const user = await User.findByPk(userId);
     if (!user) {
       return res.status(404).json({ message: '用户不存在' });
     }
-    
+
     await user.update({
+      user_name: user_name !== undefined ? user_name : user.user_name,
+      id_card: id_card !== undefined ? id_card : user.id_card,
+      email: email !== undefined ? email : user.email,
       user_type: user_type !== undefined ? user_type : user.user_type,
-      real_name_auth_status: real_name_auth_status !== undefined ? real_name_auth_status : user.real_name_auth_status
+      real_name_auth_status: real_name_auth_status !== undefined ? real_name_auth_status : user.real_name_auth_status,
+      status: status !== undefined ? status : user.status
     });
-    
+
     res.status(200).json({ message: '更新成功', user });
   } catch (error) {
-    res.status(500).json({ message: '更新失败', error });
+    res.status(500).json({ message: '更新失败', error: error.message });
   }
 };
 

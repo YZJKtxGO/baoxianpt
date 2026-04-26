@@ -47,7 +47,7 @@ const startServer = async () => {
   try {
     // 先初始化数据库
     await initDatabase();
-    
+
     // 然后导入路由
     const userRoutes = require('./routes/userRoutes');
     const productRoutes = require('./routes/productRoutes');
@@ -55,7 +55,10 @@ const startServer = async () => {
     const orderRoutes = require('./routes/orderRoutes');
     const claimRoutes = require('./routes/claimRoutes');
     const riskRoutes = require('./routes/riskRoutes');
-    
+    const underwriteRoutes = require('./routes/underwriteRoutes');
+    const refundRoutes = require('./routes/refundRoutes');
+    const adminRoutes = require('./routes/adminRoutes');
+
     // 使用路由
     app.use('/api/auth', userRoutes);
     app.use('/api/products', productRoutes);
@@ -63,16 +66,19 @@ const startServer = async () => {
     app.use('/api/orders', orderRoutes);
     app.use('/api/claims', claimRoutes);
     app.use('/api/risk', riskRoutes);
-    
+    app.use('/api/underwrite', underwriteRoutes);
+    app.use('/api/refunds', refundRoutes);
+    app.use('/api/admin', adminRoutes);
+
     app.get('/', (req, res) => {
       res.send('Hello World!');
     });
-    
+
     // 测试路由
     app.get('/api/test', (req, res) => {
       res.json({ message: 'Test route works!' });
     });
-    
+
     // 启动服务器
     app.listen(port, () => {
       console.log(`服务器运行在 http://localhost:${port}`);

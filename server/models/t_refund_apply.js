@@ -60,4 +60,10 @@ const RefundApply = sequelize.define('RefundApply', {
   updatedAt: 'update_time'
 });
 
+const Order = require('./t_order');
+const User = require('./t_user');
+
+RefundApply.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
+RefundApply.belongsTo(User, { foreignKey: 'policy_holder_id', as: 'policyHolder' });
+
 module.exports = RefundApply;

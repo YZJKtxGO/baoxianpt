@@ -78,4 +78,10 @@ const Order = sequelize.define('Order', {
   updatedAt: 'update_time'
 });
 
+const InsuranceProduct = require('./t_insurance_product');
+const User = require('./t_user');
+
+Order.belongsTo(InsuranceProduct, { foreignKey: 'product_id', as: 'product' });
+Order.belongsTo(User, { foreignKey: 'policy_holder_id', as: 'policyHolder' });
+
 module.exports = Order;
