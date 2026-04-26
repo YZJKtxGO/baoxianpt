@@ -171,7 +171,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { User } from '@element-plus/icons-vue';
+import { User, Setting } from '@element-plus/icons-vue';
 import { riskApi } from '../api/api';
 
 const router = useRouter();

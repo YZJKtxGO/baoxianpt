@@ -9,6 +9,9 @@
             <el-menu-item index="2" @click="$router.push('/products')">保险产品</el-menu-item>
           </el-menu>
           <div class="header-right">
+            <el-button v-if="user.user_type === 2" type="warning" size="small" @click="$router.push('/admin')">
+              <el-icon><Setting /></el-icon> 管理后台
+            </el-button>
             <el-dropdown @command="handleUserCommand">
               <span class="user-info">
                 <el-icon><User /></el-icon>
@@ -106,7 +109,7 @@
 import { ref, reactive, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { User } from '@element-plus/icons-vue';
+import { User, Setting } from '@element-plus/icons-vue';
 import { authApi } from '../api/api';
 
 const router = useRouter();
