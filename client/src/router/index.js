@@ -17,6 +17,11 @@ const routes = [
     component: () => import('../views/Register.vue')
   },
   {
+    path: '/products',
+    name: 'Products',
+    component: () => import('../views/Products.vue')
+  },
+  {
     path: '/product/:id',
     name: 'ProductDetail',
     component: () => import('../views/ProductDetail.vue')
@@ -45,6 +50,16 @@ const routes = [
     path: '/claim/create',
     name: 'CreateClaim',
     component: () => import('../views/CreateClaim.vue')
+  },
+  {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('../views/Profile.vue')
+  },
+  {
+    path: '/admin/risk',
+    name: 'RiskManagement',
+    component: () => import('../views/RiskManagement.vue')
   }
 ]
 
@@ -53,10 +68,8 @@ const router = createRouter({
   routes
 })
 
-// 路由守卫
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('token');
-  // 如果不是登录或注册页面，需要验证token
   if (to.path !== '/login' && to.path !== '/register') {
     if (!token) {
       next('/login');
