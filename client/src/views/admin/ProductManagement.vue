@@ -24,25 +24,18 @@
         <el-table-column prop="product_id" label="商品ID" width="100" />
         <el-table-column prop="product_name" label="商品名称" min-width="200" show-overflow-tooltip />
         <el-table-column prop="category_name" label="分类" width="120" />
-        <el-table-column prop="premium" label="保费(元/年)" width="120">
-          <template #default="{ row }">¥{{ row.premium }}</template>
-        </el-table-column>
-        <el-table-column prop="insured_amount" label="保额(元)" width="120">
-          <template #default="{ row }">¥{{ row.insured_amount }}</template>
-        </el-table-column>
-        <el-table-column prop="coverage_period" label="保障期限" width="100">
-          <template #default="{ row }">{{ row.coverage_period }}年</template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="insurance_type" label="保险类型" width="120" show-overflow-tooltip />
+        <el-table-column prop="protection_period" label="保障期限" width="100" />
+        <el-table-column prop="product_status" label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '上架' : '下架' }}</el-tag>
+            <el-tag :type="row.product_status === 1 ? 'success' : 'info'">{{ row.product_status === 1 ? '上架' : '下架' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
-            <el-button :type="row.status === 1 ? 'warning' : 'success'" link @click="handleToggleStatus(row)">
-              {{ row.status === 1 ? '下架' : '上架' }}
+            <el-button :type="row.product_status === 1 ? 'warning' : 'success'" link @click="handleToggleStatus(row)">
+              {{ row.product_status === 1 ? '下架' : '上架' }}
             </el-button>
             <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
           </template>
@@ -71,32 +64,32 @@
             <el-option v-for="cat in categories" :key="cat.category_id" :label="cat.category_name" :value="cat.category_id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="商品描述" prop="product_description">
-          <el-input v-model="productForm.product_description" type="textarea" :rows="3" placeholder="请输入商品描述" />
+        <el-form-item label="保险类型" prop="insurance_type">
+          <el-input v-model="productForm.insurance_type" placeholder="请输入保险类型" />
         </el-form-item>
-        <el-form-item label="保费(元/年)" prop="premium">
-          <el-input-number v-model="productForm.premium" :min="0" :precision="2" />
+        <el-form-item label="保障期限" prop="protection_period">
+          <el-input v-model="productForm.protection_period" placeholder="请输入保障期限" />
         </el-form-item>
-        <el-form-item label="保额(元)" prop="insured_amount">
-          <el-input-number v-model="productForm.insured_amount" :min="0" :precision="2" />
+        <el-form-item label="适用人群" prop="applicable_people">
+          <el-input v-model="productForm.applicable_people" placeholder="请输入适用人群" />
         </el-form-item>
-        <el-form-item label="保障期限(年)" prop="coverage_period">
-          <el-input-number v-model="productForm.coverage_period" :min="1" :max="100" />
+        <el-form-item label="保额范围" prop="insured_amount_range">
+          <el-input v-model="productForm.insured_amount_range" placeholder="请输入保额范围" />
         </el-form-item>
-        <el-form-item label="投保年龄范围" prop="age_range">
-          <el-input v-model="productForm.age_range" placeholder="如: 18-60" />
+        <el-form-item label="费率表" prop="rate_table">
+          <el-input v-model="productForm.rate_table" type="textarea" :rows="3" placeholder="请输入费率表" />
         </el-form-item>
-        <el-form-item label="等待期(天)" prop="waiting_period">
-          <el-input-number v-model="productForm.waiting_period" :min="0" />
+        <el-form-item label="保障范围" prop="protection_scope">
+          <el-input v-model="productForm.protection_scope" type="textarea" :rows="3" placeholder="请输入保障范围" />
         </el-form-item>
-        <el-form-item label="保障范围" prop="coverage_scope">
-          <el-input v-model="productForm.coverage_scope" type="textarea" :rows="3" placeholder="请输入保障范围" />
+        <el-form-item label="免责条款" prop="exemption_clause">
+          <el-input v-model="productForm.exemption_clause" type="textarea" :rows="3" placeholder="请输入免责条款" />
         </el-form-item>
-        <el-form-item label="理赔流程" prop="claim_process">
-          <el-input v-model="productForm.claim_process" type="textarea" :rows="2" placeholder="请输入理赔流程" />
+        <el-form-item label="投保条件" prop="insure_condition">
+          <el-input v-model="productForm.insure_condition" type="textarea" :rows="3" placeholder="请输入投保条件" />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
-          <el-switch v-model="productForm.status" :active-value="1" :inactive-value="0" />
+        <el-form-item label="状态" prop="product_status">
+          <el-switch v-model="productForm.product_status" :active-value="1" :inactive-value="0" />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -126,21 +119,28 @@ const searchStatus = ref(null);
 const pagination = reactive({ page: 1, pageSize: 10, total: 0 });
 
 const productForm = reactive({
-  product_id: null, product_name: '', category_id: null, product_description: '',
-  premium: 0, insured_amount: 0, coverage_period: 1, age_range: '', waiting_period: 0,
-  coverage_scope: '', claim_process: '', status: 1
+  product_id: null, product_name: '', category_id: null, insurance_type: '',
+  protection_period: '', applicable_people: '', insured_amount_range: '',
+  rate_table: '', protection_scope: '', exemption_clause: '',
+  insure_condition: '', product_status: 1
 });
 
 const rules = {
   product_name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
   category_id: [{ required: true, message: '请选择分类', trigger: 'change' }],
-  premium: [{ required: true, message: '请输入保费', trigger: 'blur' }],
-  insured_amount: [{ required: true, message: '请输入保额', trigger: 'blur' }]
+  insurance_type: [{ required: true, message: '请输入保险类型', trigger: 'blur' }],
+  protection_period: [{ required: true, message: '请输入保障期限', trigger: 'blur' }],
+  applicable_people: [{ required: true, message: '请输入适用人群', trigger: 'blur' }],
+  insured_amount_range: [{ required: true, message: '请输入保额范围', trigger: 'blur' }],
+  rate_table: [{ required: true, message: '请输入费率表', trigger: 'blur' }],
+  protection_scope: [{ required: true, message: '请输入保障范围', trigger: 'blur' }],
+  exemption_clause: [{ required: true, message: '请输入免责条款', trigger: 'blur' }],
+  insure_condition: [{ required: true, message: '请输入投保条件', trigger: 'blur' }]
 };
 
 const handleCreate = () => {
   isEdit.value = false;
-  Object.assign(productForm, { product_id: null, product_name: '', category_id: null, product_description: '', premium: 0, insured_amount: 0, coverage_period: 1, age_range: '', waiting_period: 0, coverage_scope: '', claim_process: '', status: 1 });
+  Object.assign(productForm, { product_id: null, product_name: '', category_id: null, insurance_type: '', protection_period: '', applicable_people: '', insured_amount_range: '', rate_table: '', protection_scope: '', exemption_clause: '', insure_condition: '', product_status: 1 });
   dialogVisible.value = true;
 };
 
@@ -176,8 +176,8 @@ const handleSave = async () => {
 
 const handleToggleStatus = async (row) => {
   try {
-    await productApi.updateProduct(row.product_id, { status: row.status === 1 ? 0 : 1 });
-    ElMessage.success(row.status === 1 ? '商品已下架' : '商品已上架');
+    await productApi.updateProduct(row.product_id, { product_status: row.product_status === 1 ? 0 : 1 });
+    ElMessage.success(row.product_status === 1 ? '商品已下架' : '商品已上架');
     fetchProducts();
   } catch (error) {
     ElMessage.error('状态更新失败');
@@ -187,6 +187,7 @@ const handleToggleStatus = async (row) => {
 const handleDelete = async (row) => {
   try {
     await ElMessageBox.confirm('确定要删除该商品吗？', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' });
+    await productApi.deleteProduct(row.product_id);
     ElMessage.success('商品删除成功');
     fetchProducts();
   } catch (error) {
@@ -229,7 +230,184 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.product-management { padding: 0; }
-.card-header { display: flex; justify-content: space-between; align-items: center; }
-.toolbar { display: flex; align-items: center; }
+.product-management {
+  padding: 20px;
+  background: #f5f7fa;
+  min-height: calc(100vh - 60px);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.card-header span {
+  font-size: 18px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding: 15px 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.toolbar .el-input,
+.toolbar .el-select {
+  flex: 1;
+  min-width: 150px;
+}
+
+.el-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.el-table {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.el-table th {
+  background: #f5f7fa !important;
+  font-weight: 600;
+  color: #303133;
+}
+
+.el-table tr:hover {
+  background: #f9fafc !important;
+}
+
+.el-button--primary {
+  background: #409eff;
+  border-color: #409eff;
+}
+
+.el-button--primary:hover {
+  background: #66b1ff;
+  border-color: #66b1ff;
+}
+
+.el-button--danger {
+  color: #f56c6c;
+}
+
+.el-button--danger:hover {
+  color: #f78989;
+}
+
+.el-dialog {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.el-dialog__header {
+  background: #f5f7fa;
+  padding: 15px 20px;
+  border-bottom: 1px solid #ebeef5;
+}
+
+.el-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+}
+
+.el-form {
+  padding: 20px 0;
+}
+
+.el-form-item {
+  margin-bottom: 15px;
+}
+
+.el-form-item__label {
+  font-weight: 500;
+  color: #303133;
+}
+
+.el-input__inner,
+.el-select__input,
+.el-textarea__inner {
+  border-radius: 4px;
+  border: 1px solid #dcdfe6;
+  transition: all 0.3s;
+}
+
+.el-input__inner:focus,
+.el-select__input.is-focus,
+.el-textarea__inner:focus {
+  border-color: #409eff;
+  box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.2);
+}
+
+.el-pagination {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* 动画效果 */
+.el-table {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.el-dialog {
+  animation: slideInUp 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .product-management {
+    padding: 10px;
+  }
+  
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .toolbar .el-input,
+  .toolbar .el-select {
+    width: 100%;
+  }
+  
+  .el-dialog {
+    width: 90% !important;
+  }
+}
 </style>
