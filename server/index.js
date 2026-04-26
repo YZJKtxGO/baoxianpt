@@ -13,6 +13,7 @@ const { sequelize, testConnection } = require('./config/db');
 
 // 导入模型
 const User = require('./models/t_user');
+const Category = require('./models/t_category');
 const InsuranceProduct = require('./models/t_insurance_product');
 const Order = require('./models/t_order');
 const Claim = require('./models/t_claim');
@@ -41,24 +42,45 @@ const initDatabase = async () => {
   await syncDatabase();
 };
 
-initDatabase();
+// 启动服务器
+const startServer = async () => {
+  try {
+    // 先初始化数据库
+    await initDatabase();
+    
+    // 然后导入路由
+    const userRoutes = require('./routes/userRoutes');
+    const productRoutes = require('./routes/productRoutes');
+    const categoryRoutes = require('./routes/categoryRoutes');
+    const orderRoutes = require('./routes/orderRoutes');
+    const claimRoutes = require('./routes/claimRoutes');
+    const riskRoutes = require('./routes/riskRoutes');
+    
+    // 使用路由
+    app.use('/api/auth', userRoutes);
+    app.use('/api/products', productRoutes);
+    app.use('/api/categories', categoryRoutes);
+    app.use('/api/orders', orderRoutes);
+    app.use('/api/claims', claimRoutes);
+    app.use('/api/risk', riskRoutes);
+    
+    app.get('/', (req, res) => {
+      res.send('Hello World!');
+    });
+    
+    // 测试路由
+    app.get('/api/test', (req, res) => {
+      res.json({ message: 'Test route works!' });
+    });
+    
+    // 启动服务器
+    app.listen(port, () => {
+      console.log(`服务器运行在 http://localhost:${port}`);
+    });
+  } catch (error) {
+    console.error('启动服务器失败:', error);
+  }
+};
 
-// 路由
-const userRoutes = require('./routes/userRoutes');
-const productRoutes = require('./routes/productRoutes');
-const orderRoutes = require('./routes/orderRoutes');
-const claimRoutes = require('./routes/claimRoutes');
-const riskRoutes = require('./routes/riskRoutes');
-app.use('/api/auth', userRoutes);
-app.use('/api/products', productRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/claims', claimRoutes);
-app.use('/api/risk', riskRoutes);
-
-app.get('/', (req, res) => {
-  res.send('Hello World!');
-});
-
-app.listen(port, () => {
-  console.log(`服务器运行在 http://localhost:${port}`);
-});
+// 执行启动
+startServer();

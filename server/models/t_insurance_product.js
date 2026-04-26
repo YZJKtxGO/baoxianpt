@@ -11,6 +11,10 @@ const InsuranceProduct = sequelize.define('InsuranceProduct', {
     type: DataTypes.STRING(100),
     allowNull: false
   },
+  category_id: {
+    type: DataTypes.BIGINT,
+    allowNull: false
+  },
   insurance_type: {
     type: DataTypes.STRING(50),
     allowNull: false

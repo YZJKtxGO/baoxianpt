@@ -53,11 +53,11 @@
 
         <div class="insurance-types">
           <el-row :gutter="20">
-            <el-col :span="6" v-for="type in insuranceTypes" :key="type.id">
-              <el-card class="type-card" shadow="hover" @click="filterByType(type.name)">
-                <el-icon size="40" :color="type.color"><component :is="type.icon" /></el-icon>
-                <h3>{{ type.name }}</h3>
-                <p>{{ type.desc }}</p>
+            <el-col :span="6" v-for="type in insuranceTypes" :key="type.category_id">
+              <el-card class="type-card" shadow="hover" @click="filterByType(type.category_name)">
+                <el-icon size="40" :color="type.color"><component :is="getIconComponent(type.icon)" /></el-icon>
+                <h3>{{ type.category_name }}</h3>
+                <p>{{ type.description }}</p>
               </el-card>
             </el-col>
           </el-row>
@@ -104,7 +104,7 @@ import { ref, reactive, onMounted, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { Search, User, OfficeBuilding, FirstAidKit, Coin, DocumentChecked, Setting } from '@element-plus/icons-vue';
-import { productApi } from '../api/api';
+import { productApi, categoryApi } from '../api/api';
 
 const router = useRouter();
 const token = localStorage.getItem('token');
@@ -114,13 +114,18 @@ const searchKeyword = ref('');
 const activeIndex = ref('1');
 const loading = ref(false);
 const products = ref([]);
+const insuranceTypes = ref([]);
 
-const insuranceTypes = reactive([
-  { id: 1, name: '人寿保险', desc: '终身保障，传承财富', icon: 'User', color: '#409EFF' },
-  { id: 2, name: '健康保险', desc: '重疾医疗双重保障', icon: 'FirstAidKit', color: '#67C23A' },
-  { id: 3, name: '意外保险', desc: '意外伤害全面覆盖', icon: 'Coin', color: '#E6A23C' },
-  { id: 4, name: '财产保险', desc: '保障财产安全', icon: 'OfficeBuilding', color: '#F56C6C' }
-]);
+const iconMap = {
+  'User': User,
+  'FirstAidKit': FirstAidKit,
+  'Coin': Coin,
+  'OfficeBuilding': OfficeBuilding
+};
+
+const getIconComponent = (iconName) => {
+  return iconMap[iconName] || User;
+};
 
 const handleMenuSelect = (index) => {
   if (index === '2') {
@@ -160,6 +165,15 @@ const goToProductDetail = (id) => {
   router.push(`/product/${id}`);
 };
 
+const fetchCategories = async () => {
+  try {
+    const res = await categoryApi.getCategories({ status: 1 });
+    insuranceTypes.value = res.categories || [];
+  } catch (error) {
+    console.error('获取分类列表失败', error);
+  }
+};
+
 const fetchProducts = async () => {
   loading.value = true;
   try {
@@ -173,6 +187,7 @@ const fetchProducts = async () => {
 };
 
 onMounted(() => {
+  fetchCategories();
   fetchProducts();
 });
 </script>

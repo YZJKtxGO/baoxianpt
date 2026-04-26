@@ -3,13 +3,14 @@ const InsuranceProduct = require('../models/t_insurance_product');
 // 获取商品列表
 const getProducts = async (req, res) => {
   try {
-    const { insurance_type, protection_period, applicable_people } = req.query;
+    const { insurance_type, protection_period, applicable_people, category_id } = req.query;
     const where = {};
     
     // 筛选条件
     if (insurance_type) where.insurance_type = insurance_type;
     if (protection_period) where.protection_period = protection_period;
     if (applicable_people) where.applicable_people = applicable_people;
+    if (category_id) where.category_id = category_id;
     
     const products = await InsuranceProduct.findAll({ where });
     res.status(200).json({ products });
@@ -39,6 +40,7 @@ const createProduct = async (req, res) => {
   try {
     const {
       product_name,
+      category_id,
       insurance_type,
       protection_period,
       applicable_people,
@@ -51,6 +53,7 @@ const createProduct = async (req, res) => {
     
     const newProduct = await InsuranceProduct.create({
       product_name,
+      category_id,
       insurance_type,
       protection_period,
       applicable_people,
@@ -74,6 +77,7 @@ const updateProduct = async (req, res) => {
     const { id } = req.params;
     const {
       product_name,
+      category_id,
       insurance_type,
       protection_period,
       applicable_people,
@@ -93,6 +97,7 @@ const updateProduct = async (req, res) => {
     // 更新信息
     await product.update({
       product_name: product_name || product.product_name,
+      category_id: category_id || product.category_id,
       insurance_type: insurance_type || product.insurance_type,
       protection_period: protection_period || product.protection_period,
       applicable_people: applicable_people || product.applicable_people,
