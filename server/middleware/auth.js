@@ -18,7 +18,7 @@ const auth = (req, res, next) => {
 
 // 管理员权限验证
 const adminAuth = (req, res, next) => {
-  if (req.user.role !== '管理员') {
+  if (req.user.user_type !== 2) {
     return res.status(403).json({ message: '权限不足' });
   }
   next();
@@ -26,7 +26,7 @@ const adminAuth = (req, res, next) => {
 
 // 核保员权限验证
 const underwriterAuth = (req, res, next) => {
-  if (req.user.role !== '核保员' && req.user.role !== '管理员') {
+  if (req.user.user_type !== 3 && req.user.user_type !== 2) {
     return res.status(403).json({ message: '权限不足' });
   }
   next();
@@ -34,7 +34,7 @@ const underwriterAuth = (req, res, next) => {
 
 // 理赔员权限验证
 const claimsAuth = (req, res, next) => {
-  if (req.user.role !== '理赔员' && req.user.role !== '管理员') {
+  if (req.user.user_type !== 4 && req.user.user_type !== 2) {
     return res.status(403).json({ message: '权限不足' });
   }
   next();

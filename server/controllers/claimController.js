@@ -1,6 +1,6 @@
-const Claim = require('../models/Claim');
-const Order = require('../models/Order');
-const User = require('../models/User');
+const Claim = require('../models/t_claim');
+const Order = require('../models/t_order');
+const User = require('../models/t_user');
 
 // 生成理赔单号
 const generateClaimNo = () => {
@@ -12,8 +12,8 @@ const generateClaimNo = () => {
 // 创建理赔申请
 const createClaim = async (req, res) => {
   try {
-    const { order_id, claim_amount, accident_info, materials } = req.body;
-    const user_id = req.user.id;
+    const { order_id, accident_time, accident_reason, claim_amount, claim_material_url } = req.body;
+    const create_by = req.user.user_id;
     
     // 检查订单是否存在
     const order = await Order.findByPk(order_id);
@@ -22,7 +22,7 @@ const createClaim = async (req, res) => {
     }
     
     // 检查是否是用户自己的订单
-    if (order.user_id !== user_id) {
+    if (order.policy_holder_id !== create_by) {
       return res.status(403).json({ message: '无权操作此订单' });
     }
     
@@ -31,12 +31,14 @@ const createClaim = async (req, res) => {
     
     // 创建理赔申请
     const newClaim = await Claim.create({
-      user_id,
       order_id,
+      create_by,
       claim_no,
+      accident_time,
+      accident_reason,
       claim_amount,
-      accident_info,
-      materials
+      claim_material_url,
+      claim_status: 1
     });
     
     res.status(201).json({ message: '理赔申请成功', claim: newClaim });
@@ -48,12 +50,11 @@ const createClaim = async (req, res) => {
 // 获取理赔列表
 const getClaims = async (req, res) => {
   try {
-    const user_id = req.user.id;
-    const user_role = req.user.role;
+    const user_id = req.user.user_id;
+    const user_type = req.user.user_type;
     
     let claims;
-    if (user_role === '管理员' || user_role === '理赔员') {
-      // 管理员、理赔员可以查看所有理赔
+    if (user_type === 2 || user_type === 4) {
       claims = await Claim.findAll({
         include: [
           { model: Order, as: 'Order' },
@@ -61,9 +62,8 @@ const getClaims = async (req, res) => {
         ]
       });
     } else {
-      // 普通用户只能查看自己的理赔
       claims = await Claim.findAll({
-        where: { user_id },
+        where: { create_by: user_id },
         include: [{ model: Order, as: 'Order' }]
       });
     }
@@ -78,8 +78,8 @@ const getClaims = async (req, res) => {
 const getClaimById = async (req, res) => {
   try {
     const { id } = req.params;
-    const user_id = req.user.id;
-    const user_role = req.user.role;
+    const user_id = req.user.user_id;
+    const user_type = req.user.user_type;
     
     const claim = await Claim.findByPk(id, {
       include: [
@@ -91,8 +91,7 @@ const getClaimById = async (req, res) => {
       return res.status(404).json({ message: '理赔不存在' });
     }
     
-    // 普通用户只能查看自己的理赔
-    if (user_role === '普通用户' && claim.user_id !== user_id) {
+    if (user_type === 1 && claim.create_by !== user_id) {
       return res.status(403).json({ message: '无权查看此理赔' });
     }
     
@@ -106,26 +105,30 @@ const getClaimById = async (req, res) => {
 const reviewClaim = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { claim_status, pay_amount, reject_reason } = req.body;
+    const update_by = req.user.user_id;
     
     const claim = await Claim.findByPk(id);
     if (!claim) {
       return res.status(404).json({ message: '理赔不存在' });
     }
     
-    // 检查理赔状态
-    if (claim.status === '已通过' || claim.status === '已拒绝') {
+    if (claim.claim_status === 3 || claim.claim_status === 4) {
       return res.status(400).json({ message: '理赔已处理' });
     }
     
-    // 更新理赔状态
-    await claim.update({ status });
+    await claim.update({
+      claim_status,
+      pay_amount: pay_amount || null,
+      reject_reason: reject_reason || null,
+      update_by,
+      close_time: new Date()
+    });
     
-    // 如果理赔通过，更新订单状态
-    if (status === '已通过') {
+    if (claim_status === 3) {
       const order = await Order.findByPk(claim.order_id);
       if (order) {
-        await order.update({ status: '已理赔' });
+        await order.update({ order_status: 5 });
       }
     }
     

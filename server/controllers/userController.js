@@ -1,29 +1,35 @@
-const User = require('../models/User');
+const User = require('../models/t_user');
 const jwt = require('jsonwebtoken');
 
 // 注册
 const register = async (req, res) => {
   try {
-    const { username, password, phone, email } = req.body;
-    
-    // 检查用户名是否已存在
-    const existingUser = await User.findOne({ where: { username } });
-    if (existingUser) {
-      return res.status(400).json({ message: '用户名已存在' });
-    }
+    const { user_phone, user_name, user_password, email } = req.body;
     
     // 检查手机号是否已存在
-    const existingPhone = await User.findOne({ where: { phone } });
+    const existingPhone = await User.findOne({ where: { user_phone } });
     if (existingPhone) {
       return res.status(400).json({ message: '手机号已存在' });
     }
     
+    // 检查身份证号是否已存在
+    const { id_card } = req.body;
+    if (id_card) {
+      const existingIdCard = await User.findOne({ where: { id_card } });
+      if (existingIdCard) {
+        return res.status(400).json({ message: '身份证号已存在' });
+      }
+    }
+    
     // 创建新用户
     const newUser = await User.create({
-      username,
-      password,
-      phone,
-      email
+      user_phone,
+      user_name,
+      user_password,
+      id_card: id_card || '',
+      email,
+      user_type: 1,
+      real_name_auth_status: 0
     });
     
     res.status(201).json({ message: '注册成功' });
@@ -35,39 +41,40 @@ const register = async (req, res) => {
 // 登录
 const login = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const { user_phone, user_password } = req.body;
     
     // 查找用户
-    const user = await User.findOne({ where: { username } });
+    const user = await User.findOne({ where: { user_phone } });
     if (!user) {
-      return res.status(400).json({ message: '用户名或密码错误' });
+      return res.status(400).json({ message: '手机号或密码错误' });
     }
     
     // 验证密码
-    const isMatch = await user.comparePassword(password);
+    const isMatch = await user.comparePassword(user_password);
     if (!isMatch) {
-      return res.status(400).json({ message: '用户名或密码错误' });
+      return res.status(400).json({ message: '手机号或密码错误' });
     }
     
     // 生成token
     const token = jwt.sign({
-      id: user.id,
-      username: user.username,
-      role: user.role
+      user_id: user.user_id,
+      user_phone: user.user_phone,
+      user_type: user.user_type
     }, 'secret_key', { expiresIn: '7d' });
     
     res.status(200).json({
       message: '登录成功',
       token,
       user: {
-        id: user.id,
-        username: user.username,
-        phone: user.phone,
-        email: user.email,
-        role: user.role,
-        real_name: user.real_name,
+        user_id: user.user_id,
+        user_phone: user.user_phone,
+        user_name: user.user_name,
+        user_type: user.user_type,
+        real_name_auth_status: user.real_name_auth_status,
         id_card: user.id_card,
-        status: user.status
+        address: user.address,
+        email: user.email,
+        register_time: user.register_time
       }
     });
   } catch (error) {
@@ -78,7 +85,7 @@ const login = async (req, res) => {
 // 获取个人信息
 const getProfile = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user.user_id;
     const user = await User.findByPk(userId);
     
     if (!user) {
@@ -87,14 +94,15 @@ const getProfile = async (req, res) => {
     
     res.status(200).json({
       user: {
-        id: user.id,
-        username: user.username,
-        phone: user.phone,
-        email: user.email,
-        role: user.role,
-        real_name: user.real_name,
+        user_id: user.user_id,
+        user_phone: user.user_phone,
+        user_name: user.user_name,
+        user_type: user.user_type,
+        real_name_auth_status: user.real_name_auth_status,
         id_card: user.id_card,
-        status: user.status
+        address: user.address,
+        email: user.email,
+        register_time: user.register_time
       }
     });
   } catch (error) {
@@ -105,8 +113,8 @@ const getProfile = async (req, res) => {
 // 更新个人信息
 const updateProfile = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const { phone, email, real_name, id_card } = req.body;
+    const userId = req.user.user_id;
+    const { user_name, id_card, address, email } = req.body;
     
     const user = await User.findByPk(userId);
     if (!user) {
@@ -115,10 +123,10 @@ const updateProfile = async (req, res) => {
     
     // 更新信息
     await user.update({
-      phone: phone || user.phone,
-      email: email || user.email,
-      real_name: real_name || user.real_name,
-      id_card: id_card || user.id_card
+      user_name: user_name || user.user_name,
+      id_card: id_card || user.id_card,
+      address: address || user.address,
+      email: email || user.email
     });
     
     res.status(200).json({ message: '更新成功', user });
@@ -140,14 +148,17 @@ const getUserList = async (req, res) => {
 // 更新用户状态（管理员）
 const updateUserStatus = async (req, res) => {
   try {
-    const { userId, status } = req.body;
+    const { user_id, user_type, real_name_auth_status } = req.body;
     
-    const user = await User.findByPk(userId);
+    const user = await User.findByPk(user_id);
     if (!user) {
       return res.status(404).json({ message: '用户不存在' });
     }
     
-    await user.update({ status });
+    await user.update({
+      user_type: user_type !== undefined ? user_type : user.user_type,
+      real_name_auth_status: real_name_auth_status !== undefined ? real_name_auth_status : user.real_name_auth_status
+    });
     
     res.status(200).json({ message: '更新成功', user });
   } catch (error) {

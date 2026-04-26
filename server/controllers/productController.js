@@ -1,15 +1,15 @@
-const InsuranceProduct = require('../models/InsuranceProduct');
+const InsuranceProduct = require('../models/t_insurance_product');
 
 // 获取商品列表
 const getProducts = async (req, res) => {
   try {
-    const { category, period, people } = req.query;
+    const { insurance_type, protection_period, applicable_people } = req.query;
     const where = {};
     
     // 筛选条件
-    if (category) where.category = category;
-    if (period) where.period = period;
-    if (people) where.people = people;
+    if (insurance_type) where.insurance_type = insurance_type;
+    if (protection_period) where.protection_period = protection_period;
+    if (applicable_people) where.applicable_people = applicable_people;
     
     const products = await InsuranceProduct.findAll({ where });
     res.status(200).json({ products });
@@ -37,19 +37,29 @@ const getProductById = async (req, res) => {
 // 创建商品（管理员）
 const createProduct = async (req, res) => {
   try {
-    const { name, category, price, period, people, description, terms, coverage, exclusions, rate_table } = req.body;
+    const {
+      product_name,
+      insurance_type,
+      protection_period,
+      applicable_people,
+      insured_amount_range,
+      rate_table,
+      protection_scope,
+      exemption_clause,
+      insure_condition
+    } = req.body;
     
     const newProduct = await InsuranceProduct.create({
-      name,
-      category,
-      price,
-      period,
-      people,
-      description,
-      terms,
-      coverage,
-      exclusions,
-      rate_table
+      product_name,
+      insurance_type,
+      protection_period,
+      applicable_people,
+      insured_amount_range,
+      rate_table,
+      protection_scope,
+      exemption_clause,
+      insure_condition,
+      product_status: 1
     });
     
     res.status(201).json({ message: '商品创建成功', product: newProduct });
@@ -62,7 +72,18 @@ const createProduct = async (req, res) => {
 const updateProduct = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, category, price, period, people, description, terms, coverage, exclusions, rate_table, status } = req.body;
+    const {
+      product_name,
+      insurance_type,
+      protection_period,
+      applicable_people,
+      insured_amount_range,
+      rate_table,
+      protection_scope,
+      exemption_clause,
+      insure_condition,
+      product_status
+    } = req.body;
     
     const product = await InsuranceProduct.findByPk(id);
     if (!product) {
@@ -71,17 +92,16 @@ const updateProduct = async (req, res) => {
     
     // 更新信息
     await product.update({
-      name: name || product.name,
-      category: category || product.category,
-      price: price || product.price,
-      period: period || product.period,
-      people: people || product.people,
-      description: description || product.description,
-      terms: terms || product.terms,
-      coverage: coverage || product.coverage,
-      exclusions: exclusions || product.exclusions,
+      product_name: product_name || product.product_name,
+      insurance_type: insurance_type || product.insurance_type,
+      protection_period: protection_period || product.protection_period,
+      applicable_people: applicable_people || product.applicable_people,
+      insured_amount_range: insured_amount_range || product.insured_amount_range,
       rate_table: rate_table || product.rate_table,
-      status: status || product.status
+      protection_scope: protection_scope || product.protection_scope,
+      exemption_clause: exemption_clause || product.exemption_clause,
+      insure_condition: insure_condition || product.insure_condition,
+      product_status: product_status !== undefined ? product_status : product.product_status
     });
     
     res.status(200).json({ message: '商品更新成功', product });

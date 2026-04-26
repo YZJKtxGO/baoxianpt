@@ -1,12 +1,12 @@
-const RiskRule = require('../models/RiskRule');
+const RiskRule = require('../models/t_risk_rule');
 
 // 获取风控规则
 const getRiskRules = async (req, res) => {
   try {
-    const { type } = req.query;
+    const { rule_type } = req.query;
     const where = {};
     
-    if (type) where.type = type;
+    if (rule_type) where.rule_type = rule_type;
     
     const rules = await RiskRule.findAll({ where });
     res.status(200).json({ rules });
@@ -18,14 +18,14 @@ const getRiskRules = async (req, res) => {
 // 创建风控规则（管理员）
 const createRiskRule = async (req, res) => {
   try {
-    const { type, name, description, condition, action } = req.body;
+    const { rule_name, rule_type, rule_condition, rule_action } = req.body;
     
     const newRule = await RiskRule.create({
-      type,
-      name,
-      description,
-      condition,
-      action
+      rule_name,
+      rule_type,
+      rule_condition,
+      rule_action,
+      rule_status: 1
     });
     
     res.status(201).json({ message: '风控规则创建成功', rule: newRule });
@@ -38,19 +38,18 @@ const createRiskRule = async (req, res) => {
 const updateRiskRule = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, description, condition, action } = req.body;
+    const { rule_name, rule_condition, rule_action, rule_status } = req.body;
     
     const rule = await RiskRule.findByPk(id);
     if (!rule) {
       return res.status(404).json({ message: '风控规则不存在' });
     }
     
-    // 更新信息
     await rule.update({
-      name: name || rule.name,
-      description: description || rule.description,
-      condition: condition || rule.condition,
-      action: action || rule.action
+      rule_name: rule_name || rule.rule_name,
+      rule_condition: rule_condition || rule.rule_condition,
+      rule_action: rule_action || rule.rule_action,
+      rule_status: rule_status !== undefined ? rule_status : rule.rule_status
     });
     
     res.status(200).json({ message: '风控规则更新成功', rule });
@@ -64,9 +63,6 @@ const importThirdPartyData = async (req, res) => {
   try {
     const { data, type } = req.body;
     
-    // 这里可以根据实际需求处理导入的数据
-    // 例如：将数据存储到数据库或进行风险分析
-    
     res.status(200).json({ message: '第三方数据导入成功', data: { type, count: data.length } });
   } catch (error) {
     res.status(500).json({ message: '第三方数据导入失败', error });
@@ -76,9 +72,6 @@ const importThirdPartyData = async (req, res) => {
 // 获取风险分析报告（管理员）
 const getRiskAnalysis = async (req, res) => {
   try {
-    // 这里可以根据实际需求生成风险分析报告
-    // 例如：基于历史数据生成风险热力图、客户风险评分等
-    
     const analysis = {
       highRiskCount: 10,
       mediumRiskCount: 50,
