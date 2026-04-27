@@ -8,38 +8,71 @@
           class="sidebar-menu"
           @select="handleMenuSelect"
         >
-          <el-menu-item index="dashboard">
-            <el-icon><DataAnalysis /></el-icon>
-            <span>仪表盘</span>
-          </el-menu-item>
-          <el-menu-item index="categories">
-            <el-icon><Grid /></el-icon>
-            <span>分类管理</span>
-          </el-menu-item>
-          <el-menu-item index="products">
-            <el-icon><Goods /></el-icon>
-            <span>商品管理</span>
-          </el-menu-item>
-          <el-menu-item index="underwrite">
-            <el-icon><DocumentChecked /></el-icon>
-            <span>核保审核</span>
-          </el-menu-item>
-          <el-menu-item index="claims">
-            <el-icon><Coin /></el-icon>
-            <span>理赔审核</span>
-          </el-menu-item>
-          <el-menu-item index="refunds">
-            <el-icon><Money /></el-icon>
-            <span>退保审核</span>
-          </el-menu-item>
-          <el-menu-item index="risk">
-            <el-icon><Warning /></el-icon>
-            <span>风控管理</span>
-          </el-menu-item>
-          <el-menu-item index="users">
-            <el-icon><User /></el-icon>
-            <span>用户管理</span>
-          </el-menu-item>
+          <!-- 管理员菜单 -->
+          <template v-if="user.user_type === 2">
+            <el-menu-item index="dashboard">
+              <el-icon><DataAnalysis /></el-icon>
+              <span>仪表盘</span>
+            </el-menu-item>
+            <el-menu-item index="categories">
+              <el-icon><Grid /></el-icon>
+              <span>分类管理</span>
+            </el-menu-item>
+            <el-menu-item index="products">
+              <el-icon><Goods /></el-icon>
+              <span>商品管理</span>
+            </el-menu-item>
+            <el-menu-item index="underwrite">
+              <el-icon><DocumentChecked /></el-icon>
+              <span>核保审核</span>
+            </el-menu-item>
+            <el-menu-item index="claims">
+              <el-icon><Coin /></el-icon>
+              <span>理赔审核</span>
+            </el-menu-item>
+            <el-menu-item index="refunds">
+              <el-icon><Money /></el-icon>
+              <span>退保审核</span>
+            </el-menu-item>
+            <el-menu-item index="risk">
+              <el-icon><Warning /></el-icon>
+              <span>风控管理</span>
+            </el-menu-item>
+            <el-menu-item index="users">
+              <el-icon><User /></el-icon>
+              <span>用户管理</span>
+            </el-menu-item>
+          </template>
+          
+          <!-- 核保员菜单 -->
+          <template v-else-if="user.user_type === 3">
+            <el-menu-item index="underwrite">
+              <el-icon><DocumentChecked /></el-icon>
+              <span>核保审核</span>
+            </el-menu-item>
+            <el-menu-item index="refunds">
+              <el-icon><Money /></el-icon>
+              <span>退保审核</span>
+            </el-menu-item>
+            <el-menu-item index="risk">
+              <el-icon><Warning /></el-icon>
+              <span>风控管理</span>
+            </el-menu-item>
+          </template>
+          
+          <!-- 理赔员菜单 -->
+          <template v-else-if="user.user_type === 4">
+            <el-menu-item index="claims">
+              <el-icon><Coin /></el-icon>
+              <span>理赔审核</span>
+            </el-menu-item>
+            <el-menu-item index="risk">
+              <el-icon><Warning /></el-icon>
+              <span>风控管理</span>
+            </el-menu-item>
+          </template>
+          
+          <!-- 通用菜单 -->
           <el-divider />
           <el-menu-item index="logout">
             <el-icon><SwitchButton /></el-icon>
@@ -265,11 +298,14 @@ const handleMenuSelect = (index) => {
 };
 
 onMounted(() => {
-  if (user.user_type !== 2) {
-    ElMessage.warning('您没有权限访问此页面');
-    router.push('/');
-    return;
+  // 根据用户类型设置默认菜单
+  if (user.user_type === 3) {
+    menuActive.value = 'underwrite';
+  } else if (user.user_type === 4) {
+    menuActive.value = 'claims';
   }
+  
+  // 初始化统计数据
   stats.totalProducts = 12;
   stats.totalOrders = 45;
   stats.pendingClaims = 3;

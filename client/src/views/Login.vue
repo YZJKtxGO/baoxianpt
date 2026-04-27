@@ -63,7 +63,21 @@ const handleLogin = async () => {
           localStorage.setItem('token', res.token);
           localStorage.setItem('user', JSON.stringify(res.user));
           ElMessage.success('登录成功');
-          router.push('/');
+          
+          // 根据用户类型跳转到不同页面
+          if (res.user.user_type === 2) {
+            // 管理员跳转到后台仪表盘
+            router.push('/admin');
+          } else if (res.user.user_type === 3) {
+            // 核保员跳转到核保审核页面
+            router.push('/admin/underwrite');
+          } else if (res.user.user_type === 4) {
+            // 理赔员跳转到理赔审核页面
+            router.push('/admin/claim');
+          } else {
+            // 普通用户跳转到首页
+            router.push('/');
+          }
         }
       } catch (error) {
         ElMessage.error(error.response?.data?.message || '登录失败，请检查手机号和密码');
