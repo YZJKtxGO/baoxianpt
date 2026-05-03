@@ -39,7 +39,7 @@
       <el-main class="main-content" v-loading="loading">
         <el-card v-if="product.product_id" class="product-card">
           <div class="product-header">
-            <div class="product-status" :class="{ 'status-off': product.product_status === 0 }">
+            <div class="product-status" :class="{'status-off': product.product_status === 0}">
               {{ product.product_status === 1 ? '在售' : '已下架' }}
             </div>
             <h1>{{ product.product_name }}</h1>
@@ -129,6 +129,64 @@
         <p>&copy; 2024 互联网保险平台 - 保障您的美好生活</p>
       </el-footer>
     </el-container>
+
+    <!-- 支付弹窗 -->
+    <el-dialog v-model="paymentDialogVisible" title="支付订单" width="500px" :close-on-click-modal="false">
+      <div class="payment-content">
+        <div class="payment-info">
+          <div class="info-item">
+            <span class="info-label">产品名称：</span>
+            <span class="info-value">{{ currentOrder.product_name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">被保险人：</span>
+            <span class="info-value">{{ currentOrder.insured_name }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">保额：</span>
+            <span class="info-value">¥{{ currentOrder.insured_amount }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">保费：</span>
+            <span class="info-value premium">¥{{ currentOrder.premium }}</span>
+          </div>
+        </div>
+        <div class="payment-methods">
+          <h4>选择支付方式</h4>
+          <el-radio-group v-model="paymentMethod">
+            <el-radio label="1">
+              <div class="payment-option">
+                <span class="payment-icon"><el-icon><CreditCard /></el-icon></span>
+                <span class="payment-name">银行卡支付</span>
+              </div>
+            </el-radio>
+            <el-radio label="2">
+              <div class="payment-option">
+                <span class="payment-icon"><el-icon><Money /></el-icon></span>
+                <span class="payment-name">支付宝</span>
+              </div>
+            </el-radio>
+            <el-radio label="3">
+              <div class="payment-option">
+                <span class="payment-icon"><el-icon><Coin /></el-icon></span>
+                <span class="payment-name">微信支付</span>
+              </div>
+            </el-radio>
+          </el-radio-group>
+        </div>
+        <div class="payment-qrcode" v-if="paymentMethod !== ''">
+          <h4>支付二维码</h4>
+          <div class="qrcode-container">
+            <img :src="getPaymentQRCode()" alt="支付二维码" class="qrcode-image">
+            <p class="qrcode-tip">请使用{{ getPaymentMethodName() }}扫描二维码支付</p>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="paymentDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handlePayment" :loading="paymentLoading">确认支付</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -136,7 +194,7 @@
 import { ref, reactive, onMounted, computed } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { User, Setting } from '@element-plus/icons-vue';
+import { User, Setting, CreditCard, Money, Coin } from '@element-plus/icons-vue';
 import { productApi, orderApi } from '../api/api';
 
 const router = useRouter();
@@ -149,6 +207,21 @@ const activeTab = ref('intro');
 const loading = ref(false);
 const product = ref({});
 const orderFormRef = ref(null);
+
+// 支付相关状态
+const paymentDialogVisible = ref(false);
+const paymentLoading = ref(false);
+const paymentMethod = ref('');
+const currentOrder = reactive({
+  product_id: '',
+  product_name: '',
+  insured_name: '',
+  insured_id_card: '',
+  insured_amount: '',
+  premium: '',
+  effective_time: null,
+  expire_time: null
+});
 
 const orderForm = reactive({
   insured_name: '',
@@ -228,7 +301,8 @@ const handleBuy = async () => {
           expireTime.setFullYear(expireTime.getFullYear() + 100);
         }
 
-        const res = await orderApi.createOrder({
+        // 保存订单数据，但不立即创建订单
+        Object.assign(currentOrder, {
           product_id: product.value.product_id,
           insured_name: orderForm.insured_name,
           insured_id_card: orderForm.insured_id_card,
@@ -236,18 +310,74 @@ const handleBuy = async () => {
           premium: calculatePremium(),
           effective_time: effectiveTime,
           expire_time: expireTime,
-          pay_type: 1
+          product_name: product.value.product_name
         });
-
-        if (res.message === '订单创建成功') {
-          ElMessage.success('订单创建成功');
-          router.push(`/order/${res.order.order_id}`);
-        }
+        
+        // 打开支付弹窗
+        paymentDialogVisible.value = true;
       } catch (error) {
         ElMessage.error(error.response?.data?.message || '订单创建失败');
       }
     }
   });
+};
+
+// 获取支付二维码
+const getPaymentQRCode = () => {
+  const paymentMethods = {
+    '1': 'bank card payment qr code',
+    '2': 'alipay qr code',
+    '3': 'wechat pay qr code'
+  };
+  const prompt = paymentMethods[paymentMethod.value] || 'payment qr code';
+  return `https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=${encodeURIComponent(prompt)}&image_size=square`;
+};
+
+// 获取支付方式名称
+const getPaymentMethodName = () => {
+  const paymentMethods = {
+    '1': '银行卡',
+    '2': '支付宝',
+    '3': '微信'
+  };
+  return paymentMethods[paymentMethod.value] || '';
+};
+
+// 处理支付
+const handlePayment = async () => {
+  if (!paymentMethod.value) {
+    ElMessage.warning('请选择支付方式');
+    return;
+  }
+
+  paymentLoading.value = true;
+  try {
+    // 模拟支付过程
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    // 创建订单
+    const res = await orderApi.createOrder({
+      product_id: currentOrder.product_id,
+      insured_name: currentOrder.insured_name,
+      insured_id_card: currentOrder.insured_id_card,
+      insured_amount: currentOrder.insured_amount,
+      premium: currentOrder.premium,
+      effective_time: currentOrder.effective_time,
+      expire_time: currentOrder.expire_time,
+      pay_type: parseInt(paymentMethod.value)
+    });
+
+    if (res.message === '订单创建成功') {
+      ElMessage.success('支付成功，订单创建成功');
+      paymentDialogVisible.value = false;
+      // 跳转到订单详情页
+      router.push(`/order/${res.order.order_id}`);
+    }
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '支付失败');
+  } finally {
+    paymentLoading.value = false;
+  }
 };
 
 const fetchProduct = async () => {
@@ -404,5 +534,106 @@ onMounted(() => {
 
 .footer p {
   margin: 0;
+}
+
+/* 支付弹窗样式 */
+.payment-content {
+  padding: 20px 0;
+}
+
+.payment-info {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.info-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.info-item:last-child {
+  margin-bottom: 0;
+}
+
+.info-label {
+  color: #606266;
+  font-size: 14px;
+}
+
+.info-value {
+  color: #303133;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.payment-methods {
+  margin-bottom: 20px;
+}
+
+.payment-methods h4 {
+  margin: 0 0 15px 0;
+  color: #303133;
+  font-size: 16px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  transition: all 0.3s;
+}
+
+.payment-option:hover {
+  border-color: #409EFF;
+  background-color: #ecf5ff;
+}
+
+.payment-icon {
+  font-size: 20px;
+  color: #409EFF;
+}
+
+.payment-name {
+  font-size: 14px;
+  color: #303133;
+}
+
+.payment-qrcode {
+  margin-top: 20px;
+}
+
+.payment-qrcode h4 {
+  margin: 0 0 15px 0;
+  color: #303133;
+  font-size: 16px;
+  text-align: center;
+}
+
+.qrcode-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+}
+
+.qrcode-image {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 15px;
+}
+
+.qrcode-tip {
+  color: #606266;
+  font-size: 14px;
+  margin: 0;
+  text-align: center;
 }
 </style>

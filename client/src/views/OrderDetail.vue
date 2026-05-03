@@ -50,7 +50,7 @@
           <el-descriptions :column="2" border>
             <el-descriptions-item label="订单号">{{ order.order_id }}</el-descriptions-item>
             <el-descriptions-item label="产品名称">
-              {{ order.InsuranceProduct?.product_name || '-' }}
+              {{ order.product?.product_name || '-' }}
             </el-descriptions-item>
             <el-descriptions-item label="被保险人姓名">{{ order.insured_name }}</el-descriptions-item>
             <el-descriptions-item label="被保险人身份证">{{ order.insured_id_card }}</el-descriptions-item>

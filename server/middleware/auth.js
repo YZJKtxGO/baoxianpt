@@ -2,7 +2,13 @@ const jwt = require('jsonwebtoken');
 
 const auth = (req, res, next) => {
   try {
-    const token = req.header('Authorization').replace('Bearer ', '');
+    const authHeader = req.header('Authorization');
+    
+    if (!authHeader) {
+      return res.status(401).json({ message: '未提供token' });
+    }
+    
+    const token = authHeader.replace('Bearer ', '');
     
     if (!token) {
       return res.status(401).json({ message: '未提供token' });

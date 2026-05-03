@@ -1,5 +1,7 @@
 const { DataTypes } = require('sequelize');
 const { sequelize } = require('../config/db');
+const InsuranceProduct = require('./t_insurance_product');
+const User = require('./t_user');
 
 const Order = sequelize.define('Order', {
   order_id: {
@@ -77,9 +79,6 @@ const Order = sequelize.define('Order', {
   createdAt: 'create_time',
   updatedAt: 'update_time'
 });
-
-const InsuranceProduct = require('./t_insurance_product');
-const User = require('./t_user');
 
 Order.belongsTo(InsuranceProduct, { foreignKey: 'product_id', as: 'product' });
 Order.belongsTo(User, { foreignKey: 'policy_holder_id', as: 'policyHolder' });

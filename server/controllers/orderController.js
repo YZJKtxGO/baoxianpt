@@ -1,6 +1,4 @@
 const Order = require('../models/t_order');
-const InsuranceProduct = require('../models/t_insurance_product');
-const User = require('../models/t_user');
 
 // 生成订单号
 const generateOrderNo = () => {
@@ -24,12 +22,6 @@ const createOrder = async (req, res) => {
     } = req.body;
     const policy_holder_id = req.user.user_id;
     
-    // 检查商品是否存在
-    const product = await InsuranceProduct.findByPk(product_id);
-    if (!product) {
-      return res.status(404).json({ message: '商品不存在' });
-    }
-    
     // 生成订单号
     const order_no = generateOrderNo();
     
@@ -44,8 +36,9 @@ const createOrder = async (req, res) => {
       premium,
       effective_time,
       expire_time,
-      order_status: 1,
-      pay_type
+      order_status: 3, // 直接设置为已生效状态
+      pay_type,
+      pay_time: new Date() // 设置支付时间
     });
     
     res.status(201).json({ message: '订单创建成功', order: newOrder });
@@ -62,17 +55,9 @@ const getOrders = async (req, res) => {
     
     let orders;
     if (user_type === 2 || user_type === 3 || user_type === 4) {
-      orders = await Order.findAll({
-        include: [
-          { model: InsuranceProduct, as: 'InsuranceProduct' },
-          { model: User, as: 'User' }
-        ]
-      });
+      orders = await Order.findAll();
     } else {
-      orders = await Order.findAll({
-        where: { policy_holder_id: user_id },
-        include: [{ model: InsuranceProduct, as: 'InsuranceProduct' }]
-      });
+      orders = await Order.findAll({ where: { policy_holder_id: user_id } });
     }
     
     res.status(200).json({ orders });
@@ -88,12 +73,8 @@ const getOrderById = async (req, res) => {
     const user_id = req.user.user_id;
     const user_type = req.user.user_type;
     
-    const order = await Order.findByPk(id, {
-      include: [
-        { model: InsuranceProduct, as: 'InsuranceProduct' },
-        { model: User, as: 'User' }
-      ]
-    });
+    // 先只查询订单本身，不包含关联
+    const order = await Order.findByPk(id);
     if (!order) {
       return res.status(404).json({ message: '订单不存在' });
     }
@@ -129,7 +110,7 @@ const payOrder = async (req, res) => {
     }
     
     await order.update({
-      order_status: 2,
+      order_status: 3, // 支付成功后直接变为已生效状态
       pay_type,
       pay_time: new Date()
     });
